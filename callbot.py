@@ -30,13 +30,20 @@ class HousePriceBot(commands.Bot):
         REGION_NAMES = {
             "k_lvr_land_b": "苗栗縣",
             "e_lvr_land_b": "高雄市",
+            "e_lvr_land_a": "高雄市",
         }
 
-        for file_key, records, excel_path in results:
+        for file_key, records, excel_path, config in results:
             region = REGION_NAMES.get(file_key, file_key)
+            filter_col = config["filter_col"]
+            filter_values = config["filter_values"]
+            if filter_col == "土地位置建物門牌":
+                title = f"{region} ｜ 門牌：{'、'.join(filter_values)}"
+            else:
+                title = region
             # Construct embed message for each region
             embed = discord.Embed(
-                title=f"{region}",
+                title=title,
                 description="每月1, 11, 21號更新",
                 color=0x3498db
             )

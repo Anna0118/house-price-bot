@@ -1,6 +1,7 @@
 import pandas as pd
 import requests
 import os
+import re
 from datetime import datetime
 
 # Convert Chinese floor names (e.g. "十層", "三層") to Arabic numbers
@@ -22,11 +23,22 @@ def cn_floor_to_num(s):
     key = s.replace('層', '').strip()
     return str(_CN_NUM.get(key, s))
 
-# Mapping of target source filenames to the list of townships to be filtered
-# Example: "k_lvr_land_b.xls" corresponds to Miaoli County
+# Mapping of target source filenames to filter config.
+# filter_col: the DataFrame column to filter on
+# filter_values: list of values; uses isin() for "鄉鎮市區", str.contains() for others
 TARGET_FILES = {
-    "k_lvr_land_b.xls": ["頭份市", "竹南鎮"],   # 苗栗縣 頭份,竹南
-    "e_lvr_land_b.xls": ["苓雅區", "前鎮區", "新興區", "三民區", "大寮區"],   # 高雄市 前鎮,苓雅,新興,三民,大寮
+    "k_lvr_land_b.xls": {
+        "filter_col": "鄉鎮市區",
+        "filter_values": ["頭份市", "竹南鎮"],        # 苗栗縣 頭份,竹南
+    },
+    "e_lvr_land_b.xls": {
+        "filter_col": "鄉鎮市區",
+        "filter_values": ["苓雅區", "前鎮區", "新興區", "三民區", "大寮區"],  # 高雄市
+    },
+    "e_lvr_land_a.xls": {
+        "filter_col": "土地位置建物門牌",
+        "filter_values": ["高雄市苓雅區七賢一路６７號"],
+    },
 }
 
 def process_data():
@@ -36,7 +48,10 @@ def process_data():
 
     results = []
 
-    for file_name, townships in TARGET_FILES.items():
+    for file_name, config in TARGET_FILES.items():
+        filter_col = config["filter_col"]
+        filter_values = config["filter_values"]
+
         # Step 1: Download the source Excel file
         download_url = f"https://plvr.land.moi.gov.tw/Download?fileName={file_name}"
         input_path = f"input/{file_name.replace('.xls', f'_{current_date}.xls')}"
@@ -46,11 +61,15 @@ def process_data():
         with open(input_path, "wb") as f:
             f.write(resp.content)
 
-        # Step 2: Load the Excel file and filter by specified townships
+        # Step 2: Load the Excel file and apply filter
         df = pd.read_excel(input_path)
-        df = df[df['鄉鎮市區'].isin(townships)]
+        if filter_col == "鄉鎮市區":
+            df = df[df[filter_col].isin(filter_values)]
+        else:
+            pattern = '|'.join(map(re.escape, filter_values))
+            df = df[df[filter_col].str.contains(pattern, na=False)]
 
-        # Step 3: Retain only the required columns
+        # Step 3: Retain only the required columns (prepend filter_col if not already included)
         cols = [
             '鄉鎮市區', '都市土地使用分區', '交易年月日', '移轉層次', '總樓層數',
             '建物型態', '主要用途', '建物現況格局-房', '建物現況格局-廳',
@@ -58,6 +77,8 @@ def process_data():
             '建物移轉總面積平方公尺', '車位類別', '車位移轉總面積平方公尺', '車位總價元',
             '建案名稱', '棟及號', '備註'
         ]
+        if filter_col not in cols:
+            cols = [filter_col] + cols
         df = df[cols]
 
         # Step 4: Calculate area in ping (1 sqm = 0.3025 ping)
@@ -88,6 +109,6 @@ def process_data():
 
         # Step 7: Return the first 100 records for display or preview
         records = df.head(100).to_dict(orient='records')
-        results.append((output_file_key, records, output_path))
+        results.append((output_file_key, records, output_path, config))
 
     return results
