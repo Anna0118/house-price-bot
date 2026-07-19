@@ -63,7 +63,7 @@ class HousePriceBot(commands.Bot):
                 else:
                     parking_str = "無"
 
-                project_name = item['建案名稱'] if str(item['建案名稱']) != 'nan' else "—"
+                project_name = item.get('建案名稱', '—') if str(item.get('建案名稱', '—')) != 'nan' else "—"
                 price_wan = round(item['總價元'] / 10000)
                 name = f"{idx}. {project_name} | {item['鄉鎮市區']} | {price_wan} 萬 | {fmt_date}"
                 value = (
@@ -77,7 +77,7 @@ class HousePriceBot(commands.Bot):
                     f"樓型：{item['建物型態']}\n"
                     f"都市土地使用分區：{item['都市土地使用分區']}\n"
                     f"建案：{project_name}\n"
-                    f"棟及號：{item['棟及號']}\n"
+                    f"棟及號：{item.get('棟及號', '—')}\n"
                     f"備註：{item['備註']}"
                 )
                 embed.add_field(name=name, value=value, inline=False)

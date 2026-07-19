@@ -79,6 +79,7 @@ def process_data():
         ]
         if filter_col not in cols:
             cols = [filter_col] + cols
+        cols = [c for c in cols if c in df.columns]
         df = df[cols]
 
         # Step 4: Calculate area in ping (1 sqm = 0.3025 ping)
