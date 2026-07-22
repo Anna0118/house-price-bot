@@ -44,7 +44,7 @@ class HousePriceBot(commands.Bot):
             # Construct embed message for each region
             embed = discord.Embed(
                 title=title,
-                description="每月1, 11, 21號更新喔！",
+                description="每月1, 11, 21號更新",
                 color=0x3498db
             )
             # Add up to 25 records as fields (Discord limit)
